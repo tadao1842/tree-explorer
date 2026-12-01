@@ -1,7 +1,7 @@
 <Window x:Class="TreeExplorer.MainWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="Tree Explorer" Width="1180" Height="760" MinWidth="820" MinHeight="480"
+        Title="Tree Explorer" Icon="Assets/Explorer.ico" Width="1180" Height="760" MinWidth="820" MinHeight="480"
         Background="#FFFFFF" FontFamily="Yu Gothic UI, Segoe UI" FontSize="13"
         WindowStartupLocation="CenterScreen" PreviewKeyDown="Window_KeyDown" Closing="Window_Closing">
   <DockPanel>

@@ -5,6 +5,8 @@
     <UseWPF>true</UseWPF>
     <AssemblyName>TreeExplorer</AssemblyName>
     <ApplicationManifest>app.manifest</ApplicationManifest>
+    <ApplicationIcon>Assets/Explorer.ico</ApplicationIcon>
   </PropertyGroup>
   <ItemGroup><ProjectReference Include="../TreeExplorer.Core/TreeExplorer.Core.csproj" /></ItemGroup>
+  <ItemGroup><Resource Include="Assets/Explorer.ico" /></ItemGroup>
 </Project>
