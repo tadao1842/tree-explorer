@@ -37,7 +37,7 @@ public sealed class IgnoreRules
         public bool Matches(string path, bool isDirectory)
         {
             if (DirectoryOnly && !isDirectory) return false;
-            var relative = Path.GetRelativePath(BasePath, path).Replace('\\', '/');
+            var relative = PathUtilities.GetRelativePath(BasePath, path).Replace('\\', '/');
             if (relative == ".." || relative.StartsWith("../", StringComparison.Ordinal) || Path.IsPathRooted(relative)) return false;
             return Pattern.IsMatch(relative);
         }
@@ -53,19 +53,19 @@ public sealed class IgnoreRules
                 if (escapes % 2 == 1) break;
                 end--;
             }
-            var text = source[..end];
+            var text = source.Substring(0, end);
             if (text.Length == 0 || text[0] == '#') return null;
             var negated = text[0] == '!';
-            if (negated) text = text[1..];
+            if (negated) text = text.Substring(1);
             if (text.Length == 0) return null;
-            var directoryOnly = text.EndsWith('/');
-            if (directoryOnly) text = text[..^1];
+            var directoryOnly = text.EndsWith("/", StringComparison.Ordinal);
+            if (directoryOnly) text = text.Substring(0, text.Length - 1);
             var anchored = text.Contains('/');
             text = text.TrimStart('/');
             if (text.Length == 0) return null;
             var expression = (anchored ? "^" : "(?:^|/)") + Glob(text) + "$";
             return new Rule(Path.GetFullPath(basePath),
-                new Regex(expression, RegexOptions.IgnoreCase | RegexOptions.CultureInvariant | RegexOptions.NonBacktracking),
+                new Regex(expression, RegexOptions.IgnoreCase | RegexOptions.CultureInvariant, TimeSpan.FromMilliseconds(100)),
                 directoryOnly, negated);
         }
 
@@ -98,9 +98,9 @@ public sealed class IgnoreRules
                     var close = pattern.IndexOf(']', i + 1);
                     if (close > i + 1)
                     {
-                        var content = pattern[(i + 1)..close];
+                        var content = pattern.Substring(i + 1, close - i - 1);
                         var negate = content[0] is '!' or '^';
-                        if (negate) content = content[1..];
+                        if (negate) content = content.Substring(1);
                         if (content.Length == 0) return @"[^\s\S]";
                         var characterClass = "[" + (negate ? "^/" : "") + content.Replace("\\", "\\\\").Replace("[", "\\[") + "]";
                         try { _ = new Regex(characterClass); result.Append(characterClass); i = close; }

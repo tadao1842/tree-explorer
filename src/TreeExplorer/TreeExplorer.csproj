@@ -1,12 +1,15 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
-    <TargetFramework>net10.0-windows</TargetFramework>
+    <TargetFramework>net48</TargetFramework>
     <UseWPF>true</UseWPF>
     <AssemblyName>TreeExplorer</AssemblyName>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <ApplicationIcon>Assets/Explorer.ico</ApplicationIcon>
+    <AutoGenerateBindingRedirects>true</AutoGenerateBindingRedirects>
+    <Prefer32Bit>false</Prefer32Bit>
   </PropertyGroup>
   <ItemGroup><ProjectReference Include="../TreeExplorer.Core/TreeExplorer.Core.csproj" /></ItemGroup>
   <ItemGroup><Resource Include="Assets/Explorer.ico" /></ItemGroup>
+  <ItemGroup><Reference Include="Microsoft.VisualBasic" /></ItemGroup>
 </Project>

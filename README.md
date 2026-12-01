@@ -1,29 +1,31 @@
-# Tree Explorer
+# Tree Explorer — .NET Framework 4.8
 
 Windows の詳細表示を、**フォルダーとファイルが一体になった折りたたみツリー**として使うファイルマネージャーです。フォルダーを開くたびに一覧を切り替える代わりに、複数の階層を同じ一覧で展開できます。
 
 `.treeignore` に gitignore 風のルールを書くことで、生成物やログなどを表示から除外できます。除外してもディスク上のファイルは変更されません。
 
-現在は Windows 向けの初期実装です。WPF / .NET 10 製で、外部 NuGet パッケージは使用していません。
+この `feature/net48` ブランチは、WPF / **.NET Framework 4.8** 版です。`main` の .NET 10 版と同じツリー表示・除外ルール・基本ファイル操作を引き継いでいます。外部 NuGet パッケージは使用していません。
 
 ## 起動
 
-必要な環境: Windows 10 / 11、.NET 10 SDK、Git（テストで使用）。
+**実行環境:** Windows 10 / 11 と .NET Framework 4.8（4.8.1 も可）。実行する PC に .NET 10 Desktop Runtime / SDK は不要です。
+
+**開発環境:** Windows、.NET 10 SDK（ビルド用コンパイラー）、.NET Framework 4.8 Developer Pack（参照アセンブリ）、Git（テスト用）。新しい C# コンパイラーで Framework 4.8 向けバイナリーを生成します。
 
 リポジトリのルートで実行します。
 
 ```powershell
 dotnet build TreeExplorer.slnx -c Release -m:1
-dotnet run --project src/TreeExplorer -c Release -- .\examples\demo
+& .\src\TreeExplorer\bin\Release\net48\TreeExplorer.exe .\examples\demo
 ```
 
 任意のフォルダーを引数として渡せます。省略時はユーザーフォルダーを表示します。
 
 ```powershell
-dotnet run --project src/TreeExplorer -c Release -- "C:\Projects"
+& .\src\TreeExplorer\bin\Release\net48\TreeExplorer.exe "C:\Projects"
 ```
 
-ビルド済みの `src\TreeExplorer\bin\Release\net10.0-windows\TreeExplorer.exe` からも起動できます。
+ビルド済みの `src\TreeExplorer\bin\Release\net48\TreeExplorer.exe` をダブルクリックしても起動できます。標準エクスプローラーのアイコンは EXE に埋め込まれています。
 
 ## 操作
 
@@ -90,6 +92,8 @@ Windows 向けに大文字・小文字を区別しません。パス区切りに
 
 アプリ内のエディターでルールを保存すると即座に再適用されます。右クリックの「この項目を .treeignore に追加」は、選択項目の親に、その項目だけを対象とするルールを追記します。
 
+4.8 版では正規表現の照合に 100ms の上限を設けています。複雑なルールで上限を超えた項目は非表示にせず、警告とともに表示します。
+
 ## サンプル
 
 `examples/demo` を開くと、次の挙動を確認できます。
@@ -103,19 +107,35 @@ Windows 向けに大文字・小文字を区別しません。パス区切りに
 ## テストと配布用ビルド
 
 ```powershell
-# 例外で失敗する依存パッケージ不要のコンソールテスト
-dotnet run --project tests/TreeExplorer.Core.Tests -c Release
+# ビルド
+dotnet build TreeExplorer.slnx -c Release -m:1
 
-# .NET 10 Desktop Runtime がある Windows 向けのフォルダー出力
-dotnet publish src/TreeExplorer -c Release --self-contained false -o artifacts/TreeExplorer
+# Framework CLR 上で実行するコアテスト
+& .\tests\TreeExplorer.Core.Tests\bin\Release\net48\TreeExplorer.Core.Tests.exe
+
+# ウィンドウを開かずに実際の WPF 画面・ツリーモデルを検証
+& .\tests\TreeExplorer.Desktop.Tests\bin\Release\net48\TreeExplorer.Desktop.Tests.exe artifacts/net48-preview.png
+
+# .NET Framework 4.8 向けの配布フォルダー出力
+dotnet publish src/TreeExplorer -c Release --no-build -o artifacts/TreeExplorer-net48
 
 # フォルダー全体を ZIP 化
-Compress-Archive -Path artifacts/TreeExplorer/* -DestinationPath artifacts/TreeExplorer-win-x64.zip -Force
+Compress-Archive -Path artifacts/TreeExplorer-net48/* -DestinationPath artifacts/TreeExplorer-net48.zip -Force
 ```
 
-`exe` だけでなく、出力フォルダー全体を配布してください。上記は Windows x64 の開発環境からの出力を想定しています。ランタイム同梱版やインストーラーはまだ用意していません。
+`exe` だけでなく、次の 3 ファイルを同じフォルダーに置いてください。`.pdb` はデバッグ用で、通常の実行には不要です。
+
+```text
+TreeExplorer.exe
+TreeExplorer.exe.config
+TreeExplorer.Core.dll
+```
+
+Any CPU ビルドで、64bit Windows では64bitプロセスとして動作します。配布先には .NET Framework 4.8 以上が必要です。Framework ランタイムの同梱は行いません。`.NET 10` 版と出力フォルダー・ZIP名を分けてあります。
 
 テストはルール照合、階層スコープ、実フォルダーの読み込み、隠し属性、キャンセル、パスの包含判定、ファイル名の検証を対象にします。一般的なパターンは一時リポジトリを作り `git check-ignore` と照合します。テスト用ファイルは OS の一時フォルダーに残し、診断に利用できます。
+
+4.8 版では相対パスの互換処理・照合タイムアウトのテストを追加しました。デスクトップテストは Framework CLR とターゲットを検証し、標準フォルダーダイアログの初期設定、実際の WPF モデルの展開・絞り込み・更新・除外表示、画面のオフスクリーン描画を確認します。ユーザーによるクリック操作やシェルのコピー・削除ダイアログは別途手動確認が必要です。
 
 GitHub Actions の Windows ワークフローを同梱しています。GitHub に登録後、push / pull request ごとにビルド、テスト、配布フォルダーの生成を実行します。
 
@@ -125,6 +145,8 @@ GitHub Actions の Windows ワークフローを同梱しています。GitHub �
 src/TreeExplorer.Core/        .treeignore・ディレクトリ読み込み・パス検証
 src/TreeExplorer/             WPF UI・ツリー状態・Windows シェルとの連携
 tests/TreeExplorer.Core.Tests/ 外部パッケージ不要の自動テスト
+tests/TreeExplorer.Desktop.Tests/ WPF・Windows ダイアログの統合テスト
+compat/                     Framework 向けコンパイラーマーカー
 examples/demo/               表示・除外の確認用サンプル
 docs/                       設計・手動確認項目
 .github/workflows/          Windows CI
@@ -143,11 +165,11 @@ docs/                       設計・手動確認項目
 
 ## GitHub に登録するとき
 
-ローカルリポジトリの `main` ブランチを使います。GitHub で空のリポジトリを作成し、その URL を指定してください。
+この版は `feature/net48` ブランチです。`main` には元の .NET 10 版を残しています。GitHub で空のリポジトリを作成し、その URL を指定してください。
 
 ```powershell
 git remote add origin https://github.com/YOUR_ACCOUNT/YOUR_REPOSITORY.git
-git push -u origin main
+git push -u origin feature/net48
 ```
 
 リモート URL は未設定です。公開ライセンスも未指定なので、公開して第三者の再利用を許可する場合は、方針に合う LICENSE を追加してください。

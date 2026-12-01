@@ -9,7 +9,6 @@ using System.Windows.Controls.Primitives;
 using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Threading;
-using Microsoft.Win32;
 using TreeExplorer.Core;
 
 namespace TreeExplorer;
@@ -200,7 +199,7 @@ public partial class MainWindow : Window
         foreach (var row in Sort(parent.Children))
         {
             var children = row.IsExpanded ? Project(row, filter) : [];
-            if (filter.Length == 0 || row.Name.Contains(filter, StringComparison.CurrentCultureIgnoreCase) || children.Count > 0)
+            if (filter.Length == 0 || row.Name.IndexOf(filter, StringComparison.CurrentCultureIgnoreCase) >= 0 || children.Count > 0)
             { result.Add(row); result.AddRange(children); }
         }
         return result;
@@ -309,8 +308,12 @@ public partial class MainWindow : Window
     private async void Places_Changed(object sender, SelectionChangedEventArgs e) { if (ready && PlacesList.SelectedItem is Place place) { await Navigate(place.Path); PlacesList.SelectedIndex = -1; } }
     private async void ChooseRoot_Click(object sender, RoutedEventArgs e)
     {
-        var dialog = new OpenFolderDialog { Title = "表示するルートフォルダーを選択", InitialDirectory = rootPath };
-        if (dialog.ShowDialog(this) == true) await Navigate(dialog.FolderName);
+        try
+        {
+            var path = FolderPicker.Show(this, rootPath);
+            if (path is not null) await Navigate(path);
+        }
+        catch (Exception ex) { ShowError(ex); }
     }
     private void Filter_Changed(object sender, TextChangedEventArgs e)
     {
@@ -352,7 +355,7 @@ public partial class MainWindow : Window
             if (!Clipboard.ContainsFileDropList()) return;
             var data = Clipboard.GetDataObject();
             var paths = Clipboard.GetFileDropList().Cast<string>().ToArray();
-            var move = data?.GetData("Preferred DropEffect") is MemoryStream stream && stream.ToArray() is { Length: >= 4 } bytes && BitConverter.ToInt32(bytes) == 2;
+            var move = data?.GetData("Preferred DropEffect") is MemoryStream stream && stream.ToArray() is { Length: >= 4 } bytes && BitConverter.ToInt32(bytes, 0) == 2;
             var target = TargetDirectory;
             await FileAction(async () =>
             {
@@ -389,7 +392,7 @@ public partial class MainWindow : Window
         await FileAction(() =>
         {
             var destination = PathSafety.ValidateName(target, name);
-            if (Path.Exists(destination)) throw new IOException("同じ名前の項目が既に存在します。");
+            if (File.Exists(destination) || Directory.Exists(destination)) throw new IOException("同じ名前の項目が既に存在します。");
             Directory.CreateDirectory(destination);
             return Task.CompletedTask;
         });
@@ -411,7 +414,7 @@ public partial class MainWindow : Window
                 var path = Path.Combine(group.Key, ".treeignore");
                 var existing = File.Exists(path) ? File.ReadAllText(path) : "";
                 var lines = group.Select(row => "/" + EscapePattern(row.Name) + (row.IsDirectory ? "/" : ""));
-                File.AppendAllText(path, (existing.Length > 0 && !existing.EndsWith('\n') ? Environment.NewLine : "") + string.Join(Environment.NewLine, lines) + Environment.NewLine, new UTF8Encoding(false));
+                File.AppendAllText(path, (existing.Length > 0 && !existing.EndsWith("\n", StringComparison.Ordinal) ? Environment.NewLine : "") + string.Join(Environment.NewLine, lines) + Environment.NewLine, new UTF8Encoding(false));
             }
             return Task.CompletedTask;
         });

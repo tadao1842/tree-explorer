@@ -115,10 +115,10 @@ internal static class ShellServices
 
     private static Task Sta(Action action)
     {
-        var completion = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var completion = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
         var thread = new Thread(() =>
         {
-            try { action(); completion.SetResult(); }
+            try { action(); completion.SetResult(true); }
             catch (Exception ex) { completion.SetException(ex); }
         }) { IsBackground = false, Name = "TreeExplorer shell operation" };
         thread.SetApartmentState(ApartmentState.STA);

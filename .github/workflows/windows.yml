@@ -1,4 +1,4 @@
-name: Windows build and test
+name: Windows .NET Framework 4.8 build and test
 
 on:
   push:
@@ -19,10 +19,16 @@ jobs:
       - name: Build
         run: dotnet build TreeExplorer.slnx -c Release -m:1
       - name: Test core and compare ignore rules with Git
-        run: dotnet run --project tests/TreeExplorer.Core.Tests -c Release --no-build
+        run: '& .\tests\TreeExplorer.Core.Tests\bin\Release\net48\TreeExplorer.Core.Tests.exe'
+      - name: Test WPF on the Framework CLR without opening a window
+        run: '& .\tests\TreeExplorer.Desktop.Tests\bin\Release\net48\TreeExplorer.Desktop.Tests.exe artifacts/net48-preview.png'
       - name: Publish
-        run: dotnet publish src/TreeExplorer -c Release --no-build --self-contained false -o artifacts/TreeExplorer
+        run: dotnet publish src/TreeExplorer -c Release --no-build -o artifacts/TreeExplorer-net48
       - uses: actions/upload-artifact@v4
         with:
-          name: TreeExplorer-win-x64
-          path: artifacts/TreeExplorer/
+          name: TreeExplorer-net48
+          path: artifacts/TreeExplorer-net48/
+      - uses: actions/upload-artifact@v4
+        with:
+          name: TreeExplorer-net48-preview
+          path: artifacts/net48-preview.png

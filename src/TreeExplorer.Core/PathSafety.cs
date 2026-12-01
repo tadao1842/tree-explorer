@@ -4,7 +4,7 @@ public static class PathSafety
 {
     public static bool IsSameOrDescendant(string path, string parent)
     {
-        var relative = Path.GetRelativePath(Path.GetFullPath(parent), Path.GetFullPath(path));
+        var relative = PathUtilities.GetRelativePath(parent, path);
         return relative == "." || !Path.IsPathRooted(relative) && relative != ".." &&
             !relative.StartsWith(".." + Path.DirectorySeparatorChar, StringComparison.Ordinal);
     }
@@ -18,7 +18,7 @@ public static class PathSafety
 
     public static string ValidateName(string parent, string name)
     {
-        if (string.IsNullOrWhiteSpace(name) || name is "." or ".." || name.EndsWith('.') || name.EndsWith(' ') ||
+        if (string.IsNullOrWhiteSpace(name) || name is "." or ".." || name.EndsWith(".", StringComparison.Ordinal) || name.EndsWith(" ", StringComparison.Ordinal) ||
             name.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0)
             throw new IOException("有効なファイル名を入力してください。");
         var stem = name.Split('.')[0];

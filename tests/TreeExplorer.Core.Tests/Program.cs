@@ -131,6 +131,36 @@ foreach (var name in new[] { "..", ".", "../escape", "a/b", "a\\b", "CON", "nul.
     });
 Check("Valid Japanese filename", () => Equal(Path.Combine(fixture, "新しいフォルダー"), PathSafety.ValidateName(fixture, "新しいフォルダー")));
 
+var relativeCases = new (string Base, string Path, string Expected)[]
+{
+    (@"C:\work", @"C:\work", "."),
+    (@"C:\work\", @"C:\work\src\main.cs", @"src\main.cs"),
+    (@"C:\WORK", @"c:\work\file.txt", "file.txt"),
+    (@"C:\", @"C:\work\file.txt", @"work\file.txt"),
+    (@"C:\work", @"C:\", ".."),
+    (@"C:\work", @"C:\work-other\file.txt", @"..\work-other\file.txt"),
+    (@"C:\work\src", @"C:\work\docs\notes.txt", @"..\docs\notes.txt"),
+    (@"C:\work", @"C:\work\sub\..\file.txt", "file.txt"),
+    (@"C:\work", @"D:\work\file.txt", @"D:\work\file.txt"),
+    (@"\\server\share\base", @"\\server\share\base\file.txt", "file.txt"),
+    (@"\\server\share\base", @"\\server\other\file.txt", @"\\server\other\file.txt"),
+    (@"C:\work", @"C:\work\日本語 #100%\file.txt", @"日本語 #100%\file.txt"),
+    (@"C:\work", "C:/work/folder/file.txt", @"folder\file.txt")
+};
+foreach (var item in relativeCases)
+    Check($"Relative path: {item.Base} -> {item.Path}", () => Equal(item.Expected, PathUtilities.GetRelativePath(item.Base, item.Path)));
+Check("Regex timeout preserves files in the displayed directory", () =>
+{
+    var path = Path.Combine(fixture, "timeout"); Directory.CreateDirectory(path);
+    File.WriteAllText(Path.Combine(path, ".treeignore"), string.Concat(Enumerable.Repeat("*a", 30)) + "b");
+    var name = new string('a', 48) + ".txt";
+    File.WriteAllText(Path.Combine(path, name), "keep me");
+    var snapshot = DirectoryReader.Read(path, IgnoreRules.Empty, false, false);
+    Equal(true, snapshot.Entries.Any(entry => entry.Name == name));
+    Equal(true, snapshot.Warning is not null);
+    Equal("keep me", File.ReadAllText(Path.Combine(path, name)));
+});
+
 // Cross-check real Git using temporary .gitignore files. Git is not an app dependency.
 Check("Git differential: standard patterns", () =>
 {
@@ -138,7 +168,7 @@ Check("Git differential: standard patterns", () =>
     (int Code, string Output) Git(params string[] arguments)
     {
         var start = new ProcessStartInfo("git") { WorkingDirectory = repo, RedirectStandardOutput = true, RedirectStandardError = true, UseShellExecute = false, CreateNoWindow = true };
-        foreach (var arg in arguments) start.ArgumentList.Add(arg);
+        start.Arguments = string.Join(" ", arguments.Select(QuoteArgument));
         using var process = Process.Start(start)!;
         var output = process.StandardOutput.ReadToEnd(); var error = process.StandardError.ReadToEnd(); process.WaitForExit();
         if (process.ExitCode > 1) throw new Exception(error);
@@ -161,3 +191,18 @@ Check("Git differential: standard patterns", () =>
 Console.WriteLine($"\n{passed} passed; {failed} failed. Fixtures: {fixture}");
 // Leave fixtures for diagnosing failures; CI/temp directory cleanup owns them.
 return failed == 0 ? 0 : 1;
+
+// Windows CRT quoting for ProcessStartInfo.Arguments (.NET Framework has no ArgumentList).
+static string QuoteArgument(string argument)
+{
+    var result = new System.Text.StringBuilder("\"");
+    var backslashes = 0;
+    foreach (var ch in argument)
+    {
+        if (ch == '\\') { backslashes++; continue; }
+        result.Append('\\', ch == '"' ? backslashes * 2 + 1 : backslashes);
+        result.Append(ch);
+        backslashes = 0;
+    }
+    return result.Append('\\', backslashes * 2).Append('"').ToString();
+}

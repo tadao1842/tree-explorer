@@ -15,8 +15,7 @@ public static class DirectoryReader
         { warning = $".treeignore を読み込めません: {ex.Message}"; }
         var entries = new List<Entry>();
         var ignoredCount = 0;
-        var options = new EnumerationOptions { IgnoreInaccessible = false, AttributesToSkip = 0, ReturnSpecialDirectories = false };
-        foreach (var item in new DirectoryInfo(path).EnumerateFileSystemInfos("*", options))
+        foreach (var item in new DirectoryInfo(path).EnumerateFileSystemInfos("*", SearchOption.TopDirectoryOnly))
         {
             token.ThrowIfCancellationRequested();
             try
@@ -24,7 +23,10 @@ public static class DirectoryReader
                 var attributes = item.Attributes;
                 var isDirectory = (attributes & FileAttributes.Directory) != 0;
                 var hidden = (attributes & (FileAttributes.Hidden | FileAttributes.System)) != 0;
-                var ignored = rules.IsIgnored(item.FullName, isDirectory);
+                var ignored = false;
+                try { ignored = rules.IsIgnored(item.FullName, isDirectory); }
+                catch (System.Text.RegularExpressions.RegexMatchTimeoutException)
+                { warning = ".treeignore の照合がタイムアウトしました。判定できなかった項目は表示しています。"; }
                 if (ignored) ignoredCount++;
                 if (ignored && !showIgnored || hidden && !showHidden) continue;
                 entries.Add(new Entry(item.FullName, item.Name, isDirectory,

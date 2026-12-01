@@ -27,7 +27,7 @@ public sealed class TreeRow(Entry entry, TreeRow? parent, int depth, IgnoreRules
     public string Details => FullPath + (Entry.IsLink ? "\nリンク先は「ここをルートにする」で開けます。" : "") +
         (IsIgnored ? "\n.treeignore により除外される項目" : "") + (Warning is null ? "" : "\n" + Warning);
     public string Kind => Entry.IsLink ? "リンク / ジャンクション" : IsDirectory ? "ファイル フォルダー" :
-        Path.GetExtension(Name).Length > 0 ? Path.GetExtension(Name)[1..].ToUpperInvariant() + " ファイル" : "ファイル";
+        Path.GetExtension(Name).Length > 0 ? Path.GetExtension(Name).Substring(1).ToUpperInvariant() + " ファイル" : "ファイル";
     public string ModifiedText => Entry.Modified.ToString("yyyy/MM/dd  HH:mm");
     public string SizeText => IsDirectory ? "" : Entry.Size < 1024 ? $"{Entry.Size:N0} B" :
         Entry.Size < 1024 * 1024 ? $"{Math.Ceiling(Entry.Size / 1024d):N0} KB" : $"{Entry.Size / (1024d * 1024):N1} MB";
