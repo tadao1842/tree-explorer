@@ -1,15 +1,46 @@
-<Project Sdk="Microsoft.NET.Sdk">
+<?xml version="1.0" encoding="utf-8"?>
+<Project ToolsVersion="15.0" DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <Import Project="$(MSBuildExtensionsPath)\$(MSBuildToolsVersion)\Microsoft.Common.props" />
   <PropertyGroup>
+    <ProjectGuid>{5755F3B7-9DEB-5B1D-B64F-C24573FC56A0}</ProjectGuid>
     <OutputType>WinExe</OutputType>
-    <TargetFramework>net48</TargetFramework>
-    <UseWPF>true</UseWPF>
+    <RootNamespace>TreeExplorer</RootNamespace>
     <AssemblyName>TreeExplorer</AssemblyName>
+    <ProjectTypeGuids>{60DC8134-EBA5-43B8-BCC9-BB4BC16C2548};{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}</ProjectTypeGuids>
     <ApplicationManifest>app.manifest</ApplicationManifest>
-    <ApplicationIcon>Assets/Explorer.ico</ApplicationIcon>
-    <AutoGenerateBindingRedirects>true</AutoGenerateBindingRedirects>
-    <Prefer32Bit>false</Prefer32Bit>
+    <ApplicationIcon>Assets\Explorer.ico</ApplicationIcon>
   </PropertyGroup>
-  <ItemGroup><ProjectReference Include="../TreeExplorer.Core/TreeExplorer.Core.csproj" /></ItemGroup>
-  <ItemGroup><Resource Include="Assets/Explorer.ico" /></ItemGroup>
-  <ItemGroup><Reference Include="Microsoft.VisualBasic" /></ItemGroup>
+  <ItemGroup>
+    <Reference Include="System" />
+    <Reference Include="System.Core" />
+    <Reference Include="System.Xml" />
+    <Reference Include="System.Xml.Linq" />
+    <Reference Include="WindowsBase" />
+    <Reference Include="PresentationCore" />
+    <Reference Include="PresentationFramework" />
+    <Reference Include="System.Xaml" />
+    <Reference Include="Microsoft.VisualBasic" />
+  </ItemGroup>
+  <ItemGroup>
+    <Compile Include="App.xaml.cs"><DependentUpon>App.xaml</DependentUpon></Compile>
+    <Compile Include="AssemblyInfo.cs" />
+    <Compile Include="FolderPicker.cs" />
+    <Compile Include="IgnoreEditor.cs" />
+    <Compile Include="MainWindow.xaml.cs"><DependentUpon>MainWindow.xaml</DependentUpon></Compile>
+    <Compile Include="ShellServices.cs" />
+    <Compile Include="TreeRow.cs" />
+    <Compile Include="..\..\build\CommonAssemblyInfo.cs"><Link>Properties\CommonAssemblyInfo.cs</Link></Compile>
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\TreeExplorer.Core\TreeExplorer.Core.csproj"><Project>{33E6137D-4E2D-5DC3-B389-34EE79730481}</Project><Name>TreeExplorer.Core</Name></ProjectReference>
+  </ItemGroup>
+  <ItemGroup>
+    <ApplicationDefinition Include="App.xaml"><Generator>MSBuild:Compile</Generator><SubType>Designer</SubType></ApplicationDefinition>
+    <Page Include="MainWindow.xaml"><Generator>MSBuild:Compile</Generator><SubType>Designer</SubType></Page>
+    <Resource Include="Assets\Explorer.ico" />
+    <None Include="App.config" />
+    <None Include="app.manifest" />
+    <None Include="Assets\README.md" />
+  </ItemGroup>
+  <Import Project="$(MSBuildToolsPath)\Microsoft.CSharp.targets" />
 </Project>

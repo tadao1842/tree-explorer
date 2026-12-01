@@ -1,4 +1,24 @@
-<Project Sdk="Microsoft.NET.Sdk">
-  <PropertyGroup><OutputType>Exe</OutputType><TargetFramework>net48</TargetFramework></PropertyGroup>
-  <ItemGroup><ProjectReference Include="../../src/TreeExplorer.Core/TreeExplorer.Core.csproj" /></ItemGroup>
+<?xml version="1.0" encoding="utf-8"?>
+<Project ToolsVersion="15.0" DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <Import Project="$(MSBuildExtensionsPath)\$(MSBuildToolsVersion)\Microsoft.Common.props" />
+  <PropertyGroup>
+    <ProjectGuid>{29DD081A-CAE0-58F6-BAF8-E8CF89053119}</ProjectGuid>
+    <OutputType>Exe</OutputType>
+    <RootNamespace>TreeExplorer.Core.Tests</RootNamespace>
+    <AssemblyName>TreeExplorer.Core.Tests</AssemblyName>
+  </PropertyGroup>
+  <ItemGroup>
+    <Reference Include="System" />
+    <Reference Include="System.Core" />
+    <Reference Include="System.Xml" />
+    <Reference Include="System.Xml.Linq" />
+  </ItemGroup>
+  <ItemGroup>
+    <Compile Include="Program.cs" />
+    <Compile Include="..\..\build\CommonAssemblyInfo.cs"><Link>Properties\CommonAssemblyInfo.cs</Link></Compile>
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\TreeExplorer.Core\TreeExplorer.Core.csproj"><Project>{33E6137D-4E2D-5DC3-B389-34EE79730481}</Project><Name>TreeExplorer.Core</Name></ProjectReference>
+  </ItemGroup>
+  <Import Project="$(MSBuildToolsPath)\Microsoft.CSharp.targets" />
 </Project>

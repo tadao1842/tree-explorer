@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project ToolsVersion="15.0" DefaultTargets="Package" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <PropertyGroup>
+    <Configuration Condition="'$(Configuration)' == ''">Release</Configuration>
+    <RepositoryRoot>$(MSBuildThisFileDirectory)..\</RepositoryRoot>
+    <AppOutput>$(RepositoryRoot)src\TreeExplorer\bin\$(Configuration)\net48\</AppOutput>
+    <PackageDirectory>$(RepositoryRoot)artifacts\TreeExplorer-net48\</PackageDirectory>
+  </PropertyGroup>
+  <Target Name="Build">
+    <MSBuild Projects="$(RepositoryRoot)src\TreeExplorer\TreeExplorer.csproj" Targets="Build" Properties="Configuration=$(Configuration);Platform=AnyCPU" />
+  </Target>
+  <Target Name="Package" DependsOnTargets="Build">
+    <ItemGroup>
+      <PackageFile Include="$(AppOutput)TreeExplorer.exe;$(AppOutput)TreeExplorer.exe.config;$(AppOutput)TreeExplorer.Core.dll" />
+      <PackageFile Include="$(AppOutput)*.pdb" />
+    </ItemGroup>
+    <MakeDir Directories="$(PackageDirectory)" />
+    <Copy SourceFiles="@(PackageFile)" DestinationFolder="$(PackageDirectory)" />
+    <ZipDirectory SourceDirectory="$(PackageDirectory)" DestinationFile="$(RepositoryRoot)artifacts\TreeExplorer-net48.zip" Overwrite="true" />
+  </Target>
+</Project>

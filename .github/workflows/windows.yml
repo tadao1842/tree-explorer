@@ -1,4 +1,4 @@
-name: Windows .NET Framework 4.8 build and test
+name: .NET Framework 4.8 with VS2019 compiler
 
 on:
   push:
@@ -10,20 +10,27 @@ permissions:
 
 jobs:
   build:
-    runs-on: windows-latest
+    runs-on: windows-2022
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-dotnet@v4
+      - uses: microsoft/setup-msbuild@v3
         with:
-          dotnet-version: '10.0.x'
+          vs-version: '[17.0,18.0)'
+      - name: Get the VS2019-generation compiler for compatibility validation
+        shell: powershell
+        run: |
+          New-Item -ItemType Directory -Force artifacts | Out-Null
+          Invoke-WebRequest 'https://api.nuget.org/v3-flatcontainer/microsoft.net.compilers.toolset/3.11.0/microsoft.net.compilers.toolset.3.11.0.nupkg' -OutFile artifacts/roslyn-3.11.0.zip
+          Expand-Archive artifacts/roslyn-3.11.0.zip artifacts/roslyn-3.11.0
+          & .\artifacts\roslyn-3.11.0\tasks\net472\csc.exe -version
       - name: Build
-        run: dotnet build TreeExplorer.slnx -c Release -m:1
+        run: msbuild TreeExplorer.sln /t:Rebuild /p:Configuration=Release /p:UseSharedCompilation=false /p:CscToolPath="${{ github.workspace }}\artifacts\roslyn-3.11.0\tasks\net472" /m:1
       - name: Test core and compare ignore rules with Git
         run: '& .\tests\TreeExplorer.Core.Tests\bin\Release\net48\TreeExplorer.Core.Tests.exe'
       - name: Test WPF on the Framework CLR without opening a window
         run: '& .\tests\TreeExplorer.Desktop.Tests\bin\Release\net48\TreeExplorer.Desktop.Tests.exe artifacts/net48-preview.png'
       - name: Publish
-        run: dotnet publish src/TreeExplorer -c Release --no-build -o artifacts/TreeExplorer-net48
+        run: msbuild build/Package.proj /p:Configuration=Release /p:UseSharedCompilation=false /p:CscToolPath="${{ github.workspace }}\artifacts\roslyn-3.11.0\tasks\net472"
       - uses: actions/upload-artifact@v4
         with:
           name: TreeExplorer-net48

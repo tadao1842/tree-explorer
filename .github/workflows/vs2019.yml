@@ -1,0 +1,29 @@
+name: Visual Studio 2019 native build
+
+# Requires an explicitly provisioned runner. Do not run untrusted PRs here.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: [self-hosted, Windows, X64, vs2019]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: microsoft/setup-msbuild@v3
+        with:
+          vs-version: '[16.11,17.0)'
+      - name: Build using Visual Studio 2019
+        run: msbuild TreeExplorer.sln /t:Rebuild /p:Configuration=Release /m:1
+      - name: Test core
+        run: '& .\tests\TreeExplorer.Core.Tests\bin\Release\net48\TreeExplorer.Core.Tests.exe'
+      - name: Test WPF
+        run: '& .\tests\TreeExplorer.Desktop.Tests\bin\Release\net48\TreeExplorer.Desktop.Tests.exe artifacts/net48-preview.png'
+      - name: Package
+        run: msbuild build/Package.proj /p:Configuration=Release
+      - uses: actions/upload-artifact@v4
+        with:
+          name: TreeExplorer-net48-vs2019
+          path: artifacts/TreeExplorer-net48/

@@ -10,12 +10,17 @@ Windows の詳細表示を、**フォルダーとファイルが一体になっ�
 
 **実行環境:** Windows 10 / 11 と .NET Framework 4.8（4.8.1 も可）。実行する PC に .NET 10 Desktop Runtime / SDK は不要です。
 
-**開発環境:** Windows、.NET 10 SDK（ビルド用コンパイラー）、.NET Framework 4.8 Developer Pack（参照アセンブリ）、Git（テスト用）。新しい C# コンパイラーで Framework 4.8 向けバイナリーを生成します。
+**開発環境:** Visual Studio 2019 **16.11** と「.NET デスクトップ開発」ワークロード、.NET Framework 4.8 SDK / Targeting Pack。Git はテストに使用します。ビルドにも .NET 10 SDK は不要です。
 
-リポジトリのルートで実行します。
+1. Visual Studio Installer で上記のワークロードと4.8開発ツールを有効にします。
+2. `TreeExplorer.sln` を Visual Studio 2019 で開きます。
+3. `TreeExplorer` をスタートアッププロジェクトにして、`Debug` または `Release` / `Any CPU` を選びます。
+4. 「ビルド → ソリューションのビルド」、または F5 で実行します。
+
+コマンドでビルドする場合は、**Developer PowerShell for VS 2019** を開き、リポジトリのルートで実行します。
 
 ```powershell
-dotnet build TreeExplorer.slnx -c Release -m:1
+msbuild TreeExplorer.sln /t:Rebuild /p:Configuration=Release /m
 & .\src\TreeExplorer\bin\Release\net48\TreeExplorer.exe .\examples\demo
 ```
 
@@ -106,9 +111,11 @@ Windows 向けに大文字・小文字を区別しません。パス区切りに
 
 ## テストと配布用ビルド
 
+以下も Developer PowerShell for VS 2019 で実行します。NuGet パッケージの復元は不要です。
+
 ```powershell
 # ビルド
-dotnet build TreeExplorer.slnx -c Release -m:1
+msbuild TreeExplorer.sln /t:Rebuild /p:Configuration=Release /m
 
 # Framework CLR 上で実行するコアテスト
 & .\tests\TreeExplorer.Core.Tests\bin\Release\net48\TreeExplorer.Core.Tests.exe
@@ -116,11 +123,8 @@ dotnet build TreeExplorer.slnx -c Release -m:1
 # ウィンドウを開かずに実際の WPF 画面・ツリーモデルを検証
 & .\tests\TreeExplorer.Desktop.Tests\bin\Release\net48\TreeExplorer.Desktop.Tests.exe artifacts/net48-preview.png
 
-# .NET Framework 4.8 向けの配布フォルダー出力
-dotnet publish src/TreeExplorer -c Release --no-build -o artifacts/TreeExplorer-net48
-
-# フォルダー全体を ZIP 化
-Compress-Archive -Path artifacts/TreeExplorer-net48/* -DestinationPath artifacts/TreeExplorer-net48.zip -Force
+# 配布フォルダーと ZIP を生成（アプリのビルドも実行）
+msbuild build/Package.proj /p:Configuration=Release
 ```
 
 `exe` だけでなく、次の 3 ファイルを同じフォルダーに置いてください。`.pdb` はデバッグ用で、通常の実行には不要です。
@@ -139,6 +143,8 @@ Any CPU ビルドで、64bit Windows では64bitプロセスとして動作し�
 
 GitHub Actions の Windows ワークフローを同梱しています。GitHub に登録後、push / pull request ごとにビルド、テスト、配布フォルダーの生成を実行します。
 
+GitHub の `windows-2019` イメージは[提供終了](https://github.blog/changelog/2025-04-15-upcoming-breaking-changes-and-releases-for-github-actions/)のため、通常の CI は `windows-2022` の MSBuild と、検証用に取得する VS2019 世代の Roslyn 3.11 コンパイラーで実行します。開発用プロジェクトに追加パッケージは必要ありません。VS2019本体でのCIは、ラベル `vs2019` を付けた Windows x64 の self-hosted runner を用意し、手動ワークフロー `Visual Studio 2019 native build` を実行できます。
+
 ## 構成
 
 ```text
@@ -146,7 +152,8 @@ src/TreeExplorer.Core/        .treeignore・ディレクトリ読み込み・パ
 src/TreeExplorer/             WPF UI・ツリー状態・Windows シェルとの連携
 tests/TreeExplorer.Core.Tests/ 外部パッケージ不要の自動テスト
 tests/TreeExplorer.Desktop.Tests/ WPF・Windows ダイアログの統合テスト
-compat/                     Framework 向けコンパイラーマーカー
+TreeExplorer.sln             Visual Studio 2019 ソリューション
+build/                      共通アセンブリ情報・配布用 MSBuild ターゲット
 examples/demo/               表示・除外の確認用サンプル
 docs/                       設計・手動確認項目
 .github/workflows/          Windows CI

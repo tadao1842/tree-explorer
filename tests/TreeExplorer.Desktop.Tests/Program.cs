@@ -1,3 +1,8 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading;
+using System.Threading.Tasks;
 using System.Collections.ObjectModel;
 using System.IO;
 using System.Reflection;
@@ -21,7 +26,7 @@ internal static class Program
         try { return RunMain(args); }
         catch (Exception ex)
         {
-            for (Exception? current = ex; current is not null; current = current.InnerException)
+            for (Exception? current = ex; current != null; current = current.InnerException)
             {
                 Console.Error.WriteLine(current.GetType().FullName);
                 Console.Error.WriteLine(current.Message);
@@ -101,7 +106,7 @@ internal static class Program
             var grid = (DataGrid)window.FindName("FilesGrid");
             var rows = (ObservableCollection<TreeRow>)grid.ItemsSource;
             Check("Initial tree and ignore rules", () => Require(rows.Count == 5 && rows.Any(row => row.Name == "important.log") && !rows.Any(row => row.Name == "debug.log"), "Wrong initial rows"));
-            Check("Embedded window icon", () => Require(window.Icon is not null, "Missing icon"));
+            Check("Embedded window icon", () => Require(window.Icon != null, "Missing icon"));
             await InvokeAsync(window, "Toggle", rows.Single(row => row.Name == "docs"));
             await InvokeAsync(window, "Toggle", rows.Single(row => row.Name == "src"));
             await InvokeAsync(window, "Toggle", rows.Single(row => row.Name == "components"));

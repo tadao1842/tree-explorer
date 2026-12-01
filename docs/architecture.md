@@ -32,8 +32,9 @@ IgnoreRules はイミュータブルなルール列です。ディレクトリ�
 
 ## Framework 4.8 の互換処理
 
-- すべてのプロジェクトは `net48` をターゲットにします。C# 12 の構文は SDK のコンパイラーで処理し、実行時は Framework CLR v4 を使用します。
-- `compat/IsExternalInit.cs` は record のコンパイラーマーカーだけを補います。
+- すべてのプロジェクトは従来形式の .NET Framework `.csproj` です。`TargetFrameworkVersion=v4.8`、`LangVersion=8.0` を共通指定し、Visual Studio 2019 16.11 の MSBuild / C# コンパイラーでビルドします。実行時は Framework CLR v4 を使用します。
+- `.slnx` と SDK 形式を `.sln` / 従来形式に変更し、`global.json`、暗黙の using、record の互換マーカーを廃止しました。モデルは読み取り専用プロパティと通常のコンストラクターを持つクラスです。
+- 旧 SDK の NuGet / WPF 中間生成物と混ざらないよう、中間出力は `obj/vs2019/`、実行ファイルは従来と同じ `bin/<Configuration>/net48/` に出力します。
 - `PathUtilities.GetRelativePath` はドライブ・UNC 共有の境界、大文字小文字、親相対パスを処理します。URI 化を避け、`#`・`%`・日本語をそのまま保持します。
 - 新しい API の文字列スライス、非ジェネリック TaskCompletionSource、ProcessStartInfo.ArgumentList などを Framework 対応の呼び出しに置き換えています。
 - `App.config` はランタイムを4.8に指定し、[長いパスの互換スイッチ](https://learn.microsoft.com/en-us/dotnet/framework/configure-apps/file-schema/runtime/appcontextswitchoverrides-element)を設定します。ネイティブシェル側のパス制限は別途存在します。
@@ -42,5 +43,7 @@ IgnoreRules はイミュータブルなルール列です。ディレクトリ�
 ## 開発上の留意点
 
 - テストは通常のコンソールアプリです。`dotnet test` ではなく README のビルド後 EXE 実行手順を使ってください。
-- NuGet.Config はパッケージソースを空にしています。ローカルの .NET Framework 4.8 Developer Pack の参照アセンブリを使用し、参照パッケージの自動ダウンロードは無効にしています。
+- NuGet.Config はパッケージソースを空にしています。Visual Studio の .NET Framework 4.8 SDK / Targeting Pack の参照アセンブリを使用します。パッケージ復元や .NET SDK は不要です。
+- 新しいソースや XAML を追加したときは、従来形式の `.csproj` の Compile / Page / Resource 項目にも追加してください。Visual Studio の「項目の追加」はこれを自動で行います。
+- `build/Package.proj` は MSBuild でアプリをビルドし、必要なファイルを配布フォルダーへコピーして ZIP 化します。
 - UI と Windows シェル操作は別途手動確認が必要です。`docs/manual-test.md` を使います。
