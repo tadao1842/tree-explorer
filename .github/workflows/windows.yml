@@ -1,0 +1,28 @@
+name: Windows build and test
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - name: Build
+        run: dotnet build TreeExplorer.slnx -c Release -m:1
+      - name: Test core and compare ignore rules with Git
+        run: dotnet run --project tests/TreeExplorer.Core.Tests -c Release --no-build
+      - name: Publish
+        run: dotnet publish src/TreeExplorer -c Release --no-build --self-contained false -o artifacts/TreeExplorer
+      - uses: actions/upload-artifact@v4
+        with:
+          name: TreeExplorer-win-x64
+          path: artifacts/TreeExplorer/

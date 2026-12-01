@@ -1,0 +1,139 @@
+<Window x:Class="TreeExplorer.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Tree Explorer" Width="1180" Height="760" MinWidth="820" MinHeight="480"
+        Background="#FFFFFF" FontFamily="Yu Gothic UI, Segoe UI" FontSize="13"
+        WindowStartupLocation="CenterScreen" PreviewKeyDown="Window_KeyDown" Closing="Window_Closing">
+  <DockPanel>
+    <Border DockPanel.Dock="Top" Background="#F7F7F7" BorderBrush="#E4E4E4" BorderThickness="0,0,0,1" Padding="10,8">
+      <Grid>
+        <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="280"/></Grid.ColumnDefinitions>
+        <StackPanel Orientation="Horizontal" Margin="0,0,10,0">
+          <Button x:Name="BackButton" Content="&#xE72B;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" Click="Back_Click" ToolTip="戻る (Alt+←)" AutomationProperties.Name="戻る"/>
+          <Button x:Name="ForwardButton" Content="&#xE72A;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" Click="Forward_Click" ToolTip="進む (Alt+→)" AutomationProperties.Name="進む"/>
+          <Button Content="&#xE74A;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" Click="Up_Click" ToolTip="上へ (Alt+↑)" AutomationProperties.Name="上へ"/>
+          <Button Content="&#xE72C;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" Click="Refresh_Click" ToolTip="更新 (F5)" AutomationProperties.Name="更新"/>
+        </StackPanel>
+        <TextBox x:Name="AddressBox" Grid.Column="1" KeyDown="Address_KeyDown" AutomationProperties.Name="アドレス" ToolTip="フォルダのパスを入力 (Ctrl+L)"/>
+        <Grid Grid.Column="2" Margin="12,0,0,0">
+          <TextBox x:Name="FilterBox" TextChanged="Filter_Changed" Padding="30,6,8,6" AutomationProperties.Name="展開済み項目の絞り込み"/>
+          <TextBlock Text="&#xE721;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" VerticalAlignment="Center" Margin="10,0,0,0" IsHitTestVisible="False" Foreground="#666666"/>
+          <TextBlock x:Name="FilterPlaceholder" Text="展開済みの項目を絞り込み" Margin="32,0,0,0" VerticalAlignment="Center" Foreground="#777777" IsHitTestVisible="False"/>
+        </Grid>
+      </Grid>
+    </Border>
+    <Border DockPanel.Dock="Top" Background="#FAFAFA" BorderBrush="#E8E8E8" BorderThickness="0,0,0,1" Padding="10,7">
+      <WrapPanel>
+        <Button Content="新規フォルダー" Click="NewFolder_Click" ToolTip="新しいフォルダ (Ctrl+Shift+N)"/>
+        <Separator Width="1" Margin="8,3"/>
+        <Button Content="切り取り" Click="Cut_Click" ToolTip="Ctrl+X"/>
+        <Button Content="コピー" Click="Copy_Click" ToolTip="Ctrl+C"/>
+        <Button Content="貼り付け" Click="Paste_Click" ToolTip="Ctrl+V"/>
+        <Button Content="名前の変更" Click="Rename_Click" ToolTip="F2"/>
+        <Button Content="削除" Click="Delete_Click" ToolTip="ごみ箱へ移動 (Delete)"/>
+        <Separator Width="1" Margin="8,3"/>
+        <Button Content="すべて折りたたむ" Click="Collapse_Click"/>
+        <Button Content=".treeignore を編集" Click="EditIgnore_Click"/>
+        <Button Content="?" Click="Help_Click" AutomationProperties.Name="使い方"/>
+      </WrapPanel>
+    </Border>
+    <Border DockPanel.Dock="Bottom" BorderBrush="#E6E6E6" BorderThickness="0,1,0,0" Background="#FAFAFA" Padding="16,7">
+      <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+        <TextBlock x:Name="StatusText" Text="準備中…" Foreground="#505050" TextTrimming="CharacterEllipsis"/>
+        <TextBlock Grid.Column="1" Text="Tree Explorer" Foreground="#858585" Margin="12,0,0,0"/>
+      </Grid>
+    </Border>
+    <Grid>
+      <Grid.ColumnDefinitions><ColumnDefinition Width="180" MinWidth="140"/><ColumnDefinition Width="4"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+      <Border Background="#F7F7F7" BorderBrush="#E5E5E5" BorderThickness="0,0,1,0">
+        <DockPanel Margin="8,16,8,8">
+          <TextBlock DockPanel.Dock="Top" Text="クイック アクセス" Foreground="#666666" Margin="14,0,0,10" FontSize="12"/>
+          <StackPanel DockPanel.Dock="Bottom" Margin="4,12,4,10">
+            <Button Content="フォルダを開く…" Click="ChooseRoot_Click" HorizontalContentAlignment="Left"/>
+            <TextBlock Text="フォルダは展開して探索。&#x0a;ファイルはダブルクリックで開く。" Foreground="#777777" FontSize="11" TextWrapping="Wrap" Margin="10,8,4,0"/>
+          </StackPanel>
+          <ListBox x:Name="PlacesList" BorderThickness="0" Background="Transparent" SelectionChanged="Places_Changed" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+            <ListBox.ItemTemplate><DataTemplate>
+              <StackPanel Orientation="Horizontal" Margin="5,7"><TextBlock Text="{Binding Glyph}" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" Foreground="#8A6C1F" Margin="0,0,12,0" VerticalAlignment="Center"/><TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis"/></StackPanel>
+            </DataTemplate></ListBox.ItemTemplate>
+          </ListBox>
+        </DockPanel>
+      </Border>
+      <GridSplitter Grid.Column="1" Width="4" HorizontalAlignment="Stretch" Background="#F2F2F2"/>
+      <DockPanel Grid.Column="2">
+        <Border DockPanel.Dock="Top" Padding="16,13" BorderBrush="#EEEEEE" BorderThickness="0,0,0,1">
+          <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+            <StackPanel><TextBlock x:Name="RootTitle" Text="フォルダー" FontSize="19" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/><TextBlock Text="ツリー表示" Foreground="#777777" FontSize="11" Margin="0,3,0,0"/></StackPanel>
+            <StackPanel Grid.Column="1" Orientation="Horizontal">
+              <CheckBox x:Name="ShowIgnoredBox" Content="除外項目を表示" Checked="Options_Changed" Unchecked="Options_Changed" ToolTip=".treeignore で除外された項目を薄く表示します"/>
+              <CheckBox x:Name="ShowHiddenBox" Content="隠し項目" Checked="Options_Changed" Unchecked="Options_Changed"/>
+            </StackPanel>
+          </Grid>
+        </Border>
+        <Border x:Name="NoticeBorder" DockPanel.Dock="Top" Background="#FFF5D6" Padding="12,8" Visibility="Collapsed">
+          <TextBlock x:Name="NoticeText" TextWrapping="Wrap" Foreground="#725400"/>
+        </Border>
+        <Grid>
+          <DataGrid x:Name="FilesGrid" AutoGenerateColumns="False" IsReadOnly="True" CanUserAddRows="False" CanUserDeleteRows="False"
+                    GridLinesVisibility="None" HeadersVisibility="Column" RowHeaderWidth="0" BorderThickness="0" Background="White"
+                    SelectionMode="Extended" SelectionUnit="FullRow" RowHeight="32" EnableRowVirtualization="True"
+                    VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.VirtualizationMode="Recycling"
+                    ScrollViewer.CanContentScroll="True" AllowDrop="True" Sorting="Files_Sorting"
+                    MouseDoubleClick="Files_DoubleClick" PreviewMouseRightButtonDown="Files_RightClick"
+                    PreviewMouseLeftButtonDown="Files_MouseDown" MouseMove="Files_MouseMove"
+                    DragOver="Files_DragOver" Drop="Files_Drop" SelectionChanged="Files_SelectionChanged">
+            <DataGrid.Resources>
+              <Style TargetType="DataGridColumnHeader"><Setter Property="Background" Value="White"/><Setter Property="Foreground" Value="#666666"/><Setter Property="FontWeight" Value="Normal"/><Setter Property="Padding" Value="12,10"/><Setter Property="BorderBrush" Value="#EEEEEE"/><Setter Property="BorderThickness" Value="0,0,1,1"/></Style>
+              <Style TargetType="DataGridCell"><Setter Property="BorderThickness" Value="0"/><Setter Property="FocusVisualStyle" Value="{x:Null}"/><Setter Property="Padding" Value="0"/>
+                <Style.Triggers><Trigger Property="IsSelected" Value="True"><Setter Property="Background" Value="Transparent"/><Setter Property="Foreground" Value="#141414"/></Trigger></Style.Triggers>
+              </Style>
+              <Style TargetType="DataGridRow"><Setter Property="ToolTip" Value="{Binding Details}"/><Setter Property="Background" Value="White"/>
+                <Style.Triggers>
+                  <Trigger Property="IsMouseOver" Value="True"><Setter Property="Background" Value="#F3F7FB"/></Trigger>
+                  <Trigger Property="IsSelected" Value="True"><Setter Property="Background" Value="#DDECF9"/></Trigger>
+                </Style.Triggers>
+              </Style>
+              <Style x:Key="CellText" TargetType="TextBlock"><Setter Property="VerticalAlignment" Value="Center"/><Setter Property="Margin" Value="12,0"/><Setter Property="Foreground" Value="#666666"/><Setter Property="TextTrimming" Value="CharacterEllipsis"/></Style>
+            </DataGrid.Resources>
+            <DataGrid.ContextMenu><ContextMenu Opened="Context_Opened">
+              <MenuItem Header="開く / 展開・折りたたみ" Click="Open_Click" InputGestureText="Enter"/>
+              <MenuItem Header="ここをルートにする" Click="SetRoot_Click"/>
+              <MenuItem Header="標準エクスプローラーで表示" Click="Reveal_Click"/>
+              <Separator/>
+              <MenuItem Header="切り取り" Click="Cut_Click" InputGestureText="Ctrl+X"/>
+              <MenuItem Header="コピー" Click="Copy_Click" InputGestureText="Ctrl+C"/>
+              <MenuItem Header="貼り付け" Click="Paste_Click" InputGestureText="Ctrl+V"/>
+              <MenuItem Header="パスをコピー" Click="CopyPath_Click"/>
+              <MenuItem Header="名前の変更" Click="Rename_Click" InputGestureText="F2"/>
+              <MenuItem Header="ごみ箱へ移動" Click="Delete_Click" InputGestureText="Delete"/>
+              <Separator/>
+              <MenuItem Header="新規フォルダー" Click="NewFolder_Click" InputGestureText="Ctrl+Shift+N"/>
+              <MenuItem Header="この項目を .treeignore に追加" Click="IgnoreSelected_Click"/>
+              <MenuItem Header="この場所の .treeignore を編集" Click="EditIgnore_Click"/>
+              <Separator/>
+              <MenuItem Header="プロパティ" Click="Properties_Click" InputGestureText="Alt+Enter"/>
+            </ContextMenu></DataGrid.ContextMenu>
+            <DataGrid.Columns>
+              <DataGridTemplateColumn Header="名前" Width="*" MinWidth="260" SortMemberPath="Name">
+                <DataGridTemplateColumn.CellTemplate><DataTemplate>
+                  <StackPanel Orientation="Horizontal" Margin="{Binding Indent}" Opacity="{Binding TextOpacity}">
+                    <Button Content="{Binding ExpandGlyph}" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="10" Width="24" Padding="0" Margin="4,2,0,2"
+                            IsEnabled="{Binding CanExpand}" Click="Expand_Click" Focusable="False" AutomationProperties.Name="展開または折りたたむ"/>
+                    <Image Source="{Binding Icon}" Width="20" Height="20" Margin="2,0,8,0"/>
+                    <TextBlock Text="{Binding Name}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                  </StackPanel>
+                </DataTemplate></DataGridTemplateColumn.CellTemplate>
+              </DataGridTemplateColumn>
+              <DataGridTextColumn Header="更新日時" Binding="{Binding ModifiedText}" Width="166" SortMemberPath="Modified" ElementStyle="{StaticResource CellText}"/>
+              <DataGridTextColumn Header="種類" Binding="{Binding Kind}" Width="148" SortMemberPath="Kind" ElementStyle="{StaticResource CellText}"/>
+              <DataGridTextColumn Header="サイズ" Binding="{Binding SizeText}" Width="100" SortMemberPath="Size">
+                <DataGridTextColumn.ElementStyle><Style TargetType="TextBlock" BasedOn="{StaticResource CellText}"><Setter Property="HorizontalAlignment" Value="Right"/></Style></DataGridTextColumn.ElementStyle>
+              </DataGridTextColumn>
+            </DataGrid.Columns>
+          </DataGrid>
+          <TextBlock x:Name="EmptyText" Text="このフォルダーは空です" HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="#777777" Visibility="Collapsed" IsHitTestVisible="False"/>
+        </Grid>
+      </DockPanel>
+    </Grid>
+  </DockPanel>
+</Window>

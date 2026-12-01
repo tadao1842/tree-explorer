@@ -1,0 +1,2 @@
+Select a folder and press Right to expand, Left to collapse.
+Double-click a file to open it using its Windows association.

@@ -1,0 +1,7 @@
+# Tree Explorer's own workspace view
+.git/
+**/bin/
+**/obj/
+.dotnet-home/
+.test-work/
+artifacts/

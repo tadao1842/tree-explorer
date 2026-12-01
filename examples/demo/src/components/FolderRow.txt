@@ -1,0 +1,1 @@
+A sample file in a nested folder.

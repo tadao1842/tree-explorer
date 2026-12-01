@@ -1,0 +1,9 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/TreeExplorer.Core/TreeExplorer.Core.csproj" />
+    <Project Path="src/TreeExplorer/TreeExplorer.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/TreeExplorer.Core.Tests/TreeExplorer.Core.Tests.csproj" />
+  </Folder>
+</Solution>

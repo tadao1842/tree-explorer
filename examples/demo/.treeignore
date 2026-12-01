@@ -1,0 +1,5 @@
+# Generated files stay on disk, but disappear from the tree.
+node_modules/
+build/
+*.log
+!important.log
