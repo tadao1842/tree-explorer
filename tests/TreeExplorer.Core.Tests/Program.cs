@@ -158,6 +158,8 @@ Check("Git differential: standard patterns", () =>
     }
 });
 
+BatchOperationTests.Run(fixture, Check);
+
 Console.WriteLine($"\n{passed} passed; {failed} failed. Fixtures: {fixture}");
 // Leave fixtures for diagnosing failures; CI/temp directory cleanup owns them.
 return failed == 0 ? 0 : 1;

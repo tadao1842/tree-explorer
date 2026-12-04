@@ -4,7 +4,6 @@ using System.Windows;
 using System.Windows.Interop;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
-using Microsoft.VisualBasic.FileIO;
 using TreeExplorer.Core;
 
 namespace TreeExplorer;
@@ -69,49 +68,12 @@ internal static class ShellServices
         if (!ShellExecuteEx(ref info)) throw new System.ComponentModel.Win32Exception(Marshal.GetLastWin32Error());
     }
 
-    // Shell dialogs run on their own STA so large operations do not freeze the tree.
-    public static Task Transfer(string[] paths, string target, bool move) => Sta(() =>
-    {
-        foreach (var path in PathSafety.TopLevelPaths(paths))
-        {
-            var destination = Path.Combine(target, Path.GetFileName(path));
-            if (PathSafety.IsSameOrDescendant(target, path))
-                throw new IOException("フォルダを自分自身やその子フォルダに貼り付けることはできません。");
-            if (path.Equals(destination, StringComparison.OrdinalIgnoreCase))
-            {
-                if (move) continue;
-                destination = CopyName(target, path);
-            }
-            if (Directory.Exists(path))
-            {
-                if (move) FileSystem.MoveDirectory(path, destination, UIOption.AllDialogs, UICancelOption.ThrowException);
-                else FileSystem.CopyDirectory(path, destination, UIOption.AllDialogs, UICancelOption.ThrowException);
-            }
-            else if (move) FileSystem.MoveFile(path, destination, UIOption.AllDialogs, UICancelOption.ThrowException);
-            else FileSystem.CopyFile(path, destination, UIOption.AllDialogs, UICancelOption.ThrowException);
-        }
-    });
+    // One shell operation per selection, on its own STA to keep the tree responsive.
+    public static Task Transfer(string[] paths, string target, bool move, IntPtr owner) =>
+        Sta(() => BatchFileOperations.Transfer(paths, target, move, () => new ShellFileOperation(owner)));
 
-    private static string CopyName(string target, string source)
-    {
-        var extension = Directory.Exists(source) ? "" : Path.GetExtension(source);
-        var stem = Directory.Exists(source) ? Path.GetFileName(source) : Path.GetFileNameWithoutExtension(source);
-        for (var index = 1; ; index++)
-        {
-            var name = $"{stem} - コピー{(index == 1 ? "" : $" ({index})")}{extension}";
-            var candidate = Path.Combine(target, name);
-            if (!File.Exists(candidate) && !Directory.Exists(candidate)) return candidate;
-        }
-    }
-
-    public static Task Recycle(string[] paths) => Sta(() =>
-    {
-        foreach (var path in PathSafety.TopLevelPaths(paths))
-        {
-            if (Directory.Exists(path)) FileSystem.DeleteDirectory(path, UIOption.AllDialogs, RecycleOption.SendToRecycleBin, UICancelOption.ThrowException);
-            else FileSystem.DeleteFile(path, UIOption.AllDialogs, RecycleOption.SendToRecycleBin, UICancelOption.ThrowException);
-        }
-    });
+    public static Task Recycle(string[] paths, IntPtr owner) =>
+        Sta(() => BatchFileOperations.Recycle(paths, () => new ShellFileOperation(owner)));
 
     private static Task Sta(Action action)
     {

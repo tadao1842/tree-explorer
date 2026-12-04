@@ -7,6 +7,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Input;
+using System.Windows.Interop;
 using System.Windows.Media;
 using System.Windows.Threading;
 using Microsoft.Win32;
@@ -356,8 +357,8 @@ public partial class MainWindow : Window
             var target = TargetDirectory;
             await FileAction(async () =>
             {
-                await ShellServices.Transfer(paths, target, move);
-                if (move && Clipboard.ContainsFileDropList() && Clipboard.GetFileDropList().Cast<string>().SequenceEqual(paths)) Clipboard.Clear();
+                await ShellServices.Transfer(paths, target, move, new WindowInteropHelper(this).Handle);
+                if (move && !paths.Any(path => File.Exists(path) || Directory.Exists(path)) && Clipboard.ContainsFileDropList() && Clipboard.GetFileDropList().Cast<string>().SequenceEqual(paths)) Clipboard.Clear();
             });
         }
         catch (Exception ex) { ShowError(ex); }
@@ -367,7 +368,7 @@ public partial class MainWindow : Window
         var paths = SelectedPaths();
         if (paths.Length == 0) return;
         if (MessageBox.Show(this, $"選択した {PathSafety.TopLevelPaths(paths).Length} 項目をごみ箱へ移動しますか？", "ごみ箱へ移動", MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes) return;
-        await FileAction(() => ShellServices.Recycle(paths));
+        await FileAction(() => ShellServices.Recycle(paths, new WindowInteropHelper(this).Handle));
     }
     private async void Rename_Click(object sender, RoutedEventArgs e)
     {
@@ -545,7 +546,7 @@ public partial class MainWindow : Window
         if (e.Effects == DragDropEffects.None || e.Data.GetData(DataFormats.FileDrop) is not string[] paths) return;
         var target = DropTarget(e);
         var move = e.Effects == DragDropEffects.Move;
-        await FileAction(() => ShellServices.Transfer(paths, target, move));
+        await FileAction(() => ShellServices.Transfer(paths, target, move, new WindowInteropHelper(this).Handle));
     }
     private void Help_Click(object sender, RoutedEventArgs e) => MessageBox.Show(this,
         "フォルダーは矢印・ダブルクリック・Enter で展開 / 折りたたみます。\n← / → キーでもツリーを操作できます。\n\n.treeignore は、そのファイルのあるフォルダー以下に適用されます。\n*.log、build/、**/cache/、!keep.log などが使えます。\n除外は表示だけに作用し、ファイルを変更しません。\n\nCtrl+L: アドレス  /  Ctrl+F: 展開済み項目の絞り込み\nF5: 更新  /  F2: 名前変更  /  Delete: ごみ箱へ\nCtrl+C / X / V: コピー / 切り取り / 貼り付け\nCtrl+Shift+N: 新規フォルダー\n\n貼り付け・新規フォルダー・ルール編集の対象は、選択フォルダー\n（ファイル選択時はその親、未選択時はルート）です。\nドラッグ: 同じドライブ内では移動、別ドライブへはコピー。\nCtrl+ドラッグ: コピー  /  Shift+ドラッグ: 移動。\n\n標準のシェル拡張メニューが必要な場合は、右クリックから\n「標準エクスプローラーで表示」を選択してください。",
