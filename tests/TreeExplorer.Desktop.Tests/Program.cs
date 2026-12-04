@@ -38,7 +38,9 @@ internal static class Program
     private static int RunMain(string[] args)
     {
         // Use the real WPF view/model on the Framework CLR without opening a desktop window.
-        var app = new App(); app.InitializeComponent();
+        var app = new App(false); app.InitializeComponent();
+        // Closing the offscreen test window must not stop the dispatcher before Run completes.
+        app.ShutdownMode = ShutdownMode.OnExplicitShutdown;
         var dispatcher = Dispatcher.CurrentDispatcher;
         SynchronizationContext.SetSynchronizationContext(new DispatcherSynchronizationContext(dispatcher));
         var frame = new DispatcherFrame();

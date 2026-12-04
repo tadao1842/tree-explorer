@@ -21,7 +21,7 @@ IgnoreRules はイミュータブルなルール列です。ディレクトリ�
 - 関連付け起動: ProcessStartInfo / UseShellExecute
 - アイコン: SHGetFileInfo、拡張子単位の上限付きキャッシュ
 - プロパティ: ShellExecuteEx の properties verb
-- コピー・移動・ごみ箱: Microsoft.VisualBasic.FileIO の Windows シェルダイアログ
+- コピー・移動・ごみ箱: IFileOperation の Windows シェルダイアログ（選択全体をキューに登録し、PerformOperations は1回）
 - フォルダー選択: Windows の IFileDialog / CLSID_FileOpenDialog（FOS_PICKFOLDERS）。アドレスバー付き標準ダイアログを維持
 - クリップボード: FileDrop + Preferred DropEffect
 - 変更監視: FileSystemWatcher（非再帰、最大 128 個）
@@ -29,6 +29,16 @@ IgnoreRules はイミュータブルなルール列です。ディレクトリ�
 シェルの長時間操作は専用 STA スレッドで実行します。操作中の二重実行・終了は抑止し、完了後は実際のディスク状態を再読込します。キャンセルや部分成功時にも再読込を行います。
 
 複数選択に親フォルダーと子項目が含まれる場合は親だけを操作します。名前変更・新規作成では区切り文字、相対パス移動、Windows の予約名を検証します。転送先が転送元自身またはその配下になる場合は拒否します。
+
+## 一括ファイル操作
+
+`BatchFileOperations` は移動先の包含チェック・同一フォルダーへのコピー名決定を全項目について行ってからシェル操作を生成します。`ShellFileOperation` は項目をキューに登録し、最後に1回だけ実行します。登録途中の失敗なら実行しません。COM オブジェクトは同じ STA 上で解放し、進捗・確認ダイアログにはアプリのウィンドウハンドルを渡します。
+
+[Windows IFileOperation](https://learn.microsoft.com/en-us/windows/win32/api/shobjidl_core/nn-shobjidl_core-ifileoperation) の進捗・競合 UI を使用します。ごみ箱と取り消し情報のフラグを有効にし、完全削除警告を残します。確認やエラー表示を一律抑止するフラグは使用しません。実行の HRESULT が成功でも `GetAnyOperationsAborted` を確認し、途中キャンセルを成功扱いしません。移動後も転送元が残っている場合はクリップボードを消しません。操作全体の原子性やロールバックはありません。
+
+`TopLevelPaths` はパスを正規化してハッシュ集合に格納し、各項目の祖先だけを調べます。選択項目の総当たり比較を避け、元の選択順序を保ちます。
+
+コアテストには WPF に依存しない `BatchFileOperations.cs` をリンクして実装そのものを検証します。偽のバックエンドで実行回数・重複・登録失敗・キャンセルを検証し、専用 STA 上では一時ファイルを使って実際のシェルによる一括コピー・移動を検証します。ネイティブ削除はキューへの登録と未実行時の破棄までを検証し、ごみ箱への実行や確認 UI は手動確認とします。
 
 ## Framework 4.8 の互換処理
 

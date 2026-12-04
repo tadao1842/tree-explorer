@@ -17,9 +17,21 @@ namespace TreeExplorer.Core
 
         public static string[] TopLevelPaths(IEnumerable<string> paths)
         {
-            var distinct = paths.Select(Path.GetFullPath).Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
-            return distinct.Where(path => !distinct.Any(other =>
-                !path.Equals(other, StringComparison.OrdinalIgnoreCase) && IsSameOrDescendant(path, other))).ToArray();
+            // Hash ancestor lookups avoid comparing every selected pair (O(n^2)).
+            // Trim separators except on volume/UNC roots, so folder and folder\ agree.
+            var distinct = paths.Select(path =>
+            {
+                var full = Path.GetFullPath(path);
+                var root = Path.GetPathRoot(full)!;
+                return full.Length > root.Length ? full.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar) : full;
+            }).Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
+            var selected = new HashSet<string>(distinct, StringComparer.OrdinalIgnoreCase);
+            return distinct.Where(path =>
+            {
+                for (var parent = Path.GetDirectoryName(path); parent != null; parent = Path.GetDirectoryName(parent))
+                    if (selected.Contains(parent)) return false;
+                return true;
+            }).ToArray();
         }
 
         public static string ValidateName(string parent, string name)
